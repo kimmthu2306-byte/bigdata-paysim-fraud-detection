@@ -1,0 +1,38 @@
+# requirements.txt
+# ============================================================
+# Danh sach thu vien Python can thiet cho do an Big Data - PaySim
+# Ca nhom dung CHUNG file nay de dam bao moi nguoi cai dat
+# giong nhau, tranh loi "chay tren may nay duoc, may kia khong".
+#
+# Yeu cau moi truong truoc khi cai:
+#   - Python 3.10 hoac 3.11 (KHONG dung 3.12+ vi PySpark 3.5.x
+#     co the gap loi thieu module distutils)
+#   - Java 8 (JDK 1.8) da cai va set JAVA_HOME
+#   - Hadoop 3.3.0 da cai va set HADOOP_HOME
+#
+# Cach cai dat (trong virtual environment):
+#   python -m venv spark_env
+#   spark_env\Scripts\activate        (Windows)
+#   pip install -r requirements.txt
+# ============================================================
+
+# --- Core: Spark & Hadoop connector ---
+pyspark==3.5.1
+
+# --- Xu ly du lieu ---
+pandas==2.2.2
+numpy==1.26.4
+
+# --- Truc quan hoa du lieu (dung cho EDA / bao cao) ---
+matplotlib==3.8.4
+seaborn==0.13.2
+
+# --- Machine Learning (neu lam phan Fraud Detection Model) ---
+scikit-learn==1.4.2
+
+# --- Doc/ghi file Parquet ngoai Spark (khi can debug nhanh, khong qua Spark) ---
+pyarrow==15.0.2
+
+# --- Jupyter Notebook (neu nhom lam EDA truc quan tren notebook) ---
+notebook==7.1.3
+ipykernel==6.29.4
