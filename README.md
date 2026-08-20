@@ -223,3 +223,90 @@ hdfs dfs -du -s -h /data_lake/processed/paysim_parquet
 
 - Đồ án chạy trên môi trường **local single-node** (giả lập cluster trên 1 máy). Nếu triển khai thật trên cluster nhiều node, cần đổi `master` trong `spark_config.py` từ `local[*]` sang `yarn` và cập nhật `HDFS_HOST` theo địa chỉ NameNode thật.
 - Toàn bộ cấu hình Spark (memory, số partition, codec nén...) được tập trung tại `config/spark_config.py` để đảm bảo tính nhất quán khi nhiều thành viên cùng chạy và so sánh kết quả.
+
+---
+
+---
+
+##Thành viên 2 - Data Analysis & Feature Engineering
+
+### 1. Exploratory Data Analysis (EDA)
+
+EDA được thực hiện bằng **PySpark SQL** trên dữ liệu PaySim đã được lưu dưới định dạng Parquet.
+
+**File thực hiện:**
+
+`analysis/eda_paysim.py`
+
+Các nội dung phân tích gồm:
+
+- Tổng quan số lượng giao dịch và cấu trúc dữ liệu.
+- Phân bố giao dịch theo từng loại giao dịch.
+- Phân bố giữa giao dịch Fraud và Non-Fraud.
+- Tỷ lệ gian lận theo từng loại giao dịch.
+- So sánh số tiền giao dịch giữa Fraud và Non-Fraud.
+- Phân bố giao dịch gian lận theo `step`.
+- Phân tích mẫu giao dịch `TRANSFER → CASH_OUT`.
+- So sánh giữa `isFraud` và `isFlaggedFraud`.
+
+### 2. Data Imbalance Handling
+
+Dữ liệu PaySim có sự mất cân bằng rất lớn:
+
+| Class | Number of transactions |
+|---|---:|
+| Fraud | 8,213 |
+| Non-Fraud | 6,354,407 |
+
+Để xử lý mất cân bằng dữ liệu, sử dụng kỹ thuật **Down-sampling** bằng PySpark để giảm số lượng giao dịch thuộc lớp Non-Fraud.
+
+**File thực hiện:**
+
+`src/features/balance_data.py`
+
+Sau khi Down-sampling:
+
+| Class | Number of transactions |
+|---|---:|
+| Fraud | 8,213 |
+| Non-Fraud | 8,261 |
+
+Tổng số mẫu sau cân bằng: **16,474**.
+
+Dữ liệu sau khi xử lý được lưu tại:
+
+`hdfs://localhost:9000/data_lake/curated/balanced_paysim`
+
+### 3. Feature Engineering Pipeline
+
+Pipeline biến đổi đặc trưng được xây dựng bằng **PySpark ML**.
+
+**File thực hiện:**
+
+`src/features/feature_pipeline.py`
+
+Pipeline gồm các bước:
+
+1. Đọc dữ liệu đã được cân bằng từ Curated Zone.
+2. Tạo các đặc trưng mới:
+   - `balanceOrigDiff`
+   - `balanceDestDiff`
+   - `amountOrigDiff`
+3. Sử dụng `StringIndexer` để chuyển đổi thuộc tính `type` thành `type_index`.
+4. Sử dụng `VectorAssembler` để kết hợp các đặc trưng thành vector `features`.
+5. Lưu dữ liệu sau Feature Engineering vào HDFS.
+
+Vector `features` bao gồm:
+
+```text
+step
+amount
+oldbalanceOrg
+newbalanceOrig
+oldbalanceDest
+newbalanceDest
+isFlaggedFraud
+balanceOrigDiff
+balanceDestDiff
+amountOrigDiff
+type_index
